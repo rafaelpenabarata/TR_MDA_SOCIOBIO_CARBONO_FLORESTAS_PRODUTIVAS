@@ -5,7 +5,7 @@ Produtos complementares do **Produto 2 — Plano de restauração produtiva** do
 
 | Produto | Formato | Acesso |
 |---|---|---|
-| Planejador digital da restauração produtiva | Página HTML interativa (navegador, sem instalação) | [Abrir no navegador](https://rafaelpenabarata.github.io/TR_MDA_SOCIOBIO_CARBONO_FLORESTAS_PRODUTIVAS/Planejador_Restauracao_Produtiva.html) · [arquivo](Planejador_Restauracao_Produtiva.html) |
+| Planejador digital da restauração produtiva | Página HTML interativa (navegador, sem instalação) | [Abrir no navegador](https://github.com/rafaelpenabarata/TR_MDA_SOCIOBIO_CARBONO_FLORESTAS_PRODUTIVAS/blob/main/Planejador_Restauracao_Produtiva.html) · [arquivo](Planejador_Restauracao_Produtiva.html) |
 | Banco de espécies produtivas do Acre, do Amapá e do Maranhão | Planilha eletrônica (XLSX), 454 espécies | [Banco_Especies_Produtivas_AC_AP_MA.xlsx](Banco_Especies_Produtivas_AC_AP_MA.xlsx) |
 | Cartilha técnica: estratégias de restauração produtiva | PDF, 46 p. | [Cartilha_Tecnica_Estrategias_Restauracao_Produtiva.pdf](Cartilha_Tecnica_Estrategias_Restauracao_Produtiva.pdf) |
 
