@@ -1270,7 +1270,7 @@ function investimento(){
   const {ctx,estr,prep}=S.plano, I=S.inv, tem=k=>prep.some(p=>p[0]===k), d=S.diag;
   const ch=S.planoChave+'|'+estr.map(e=>e.chave+e.ha+(e.app?[e.app.q,e.app.rio,e.app.comp,e.app.marg,e.app.fx,e.app.lam,e.app.pm].join('/'):'')).join();
   if(I.chave!==ch){I.q={};I.on={};I.per={};I.chave=ch}
-  const bio=ctx.bioma==='Cerrado'?'CE':'AM', blocos=[];
+  const bio=ctx.bioma==='Cerrado'?'CE':'AM', blocos=[]; let haSafTot=0;
   estr.filter(e=>e.ha>0).forEach(e=>{
     const A=e.area, R=[], K=e.chave, dv=divisa(e), per=I.per[K]!=null?I.per[K]:dv.m;
     const planta=e.tipo==='rn'?.25:e.tipo==='rc'?(A==='APP'?.5:A==='RL'?.25*(1-I.safRl/100):.25):1; // parte plantada no pacote (Escolhas, p. 71)
@@ -1301,14 +1301,7 @@ function investimento(){
     if(d.erosao==='vocoroca')add('Solo e água',{id:'voc',item:'Controle de voçoroca (paliçadas e revegetação)',soma:'orcar',ref:()=>refTxt('IBAMA118'),obs:'Sem valor por hectare publicado; a norma trata como custo adicional, caso a caso.'});
     if(tem('agua'))add('Solo e água',{id:'camal',item:'Camalhões (leiras) nas partes encharcadas',soma:'orcar',ref:()=>refTxt('IBAMA118'),obs:'Sem valor por hectare publicado; a norma trata a drenagem como custo adicional.'});
     if(tem('seca'))add('Solo e água',de('irrig',{item:'Irrigação de salvamento adicional',un:'ha × operação',q:e.ha*planta,u:tri((CL.irrig.val.sem+CL.irrig.val.com)/2),on:e.tipo!=='saf',obs:(e.tipo==='saf'?'Conferir se o sistema já prevê irrigação. ':'Além da de plantio e de duas complementares, já incluídas. ')+`Sem hidrogel R$ ${fmt(CL.irrig.val.sem)}; com hidrogel R$ ${fmt(CL.irrig.val.com)} por hectare.`}));
-    const haS=e.tipo==='saf'?e.ha:(e.tipo==='rc'&&A==='RL'?e.ha*I.safRl/100:0);
-    if(haS>0){
-      const iv=CL.irrig_sis.val, io=CL.irrig_op.val, ind=tem('seca')?'A seca longa do diagnóstico pede avaliar. ':'';
-      add('Solo e água',de('irrig_sis',{item:'Irrigação localizada no SAF (gotejamento ou microaspersão): investimento',un:'ha',q:haS,u:tri(iv.sistema+iv.poco_bomba_rede),on:false,
-        obs:ind+`Só para SAF com cacau, cupuaçu, café ou açaí, com fonte de água o ano todo; marque para somar. Sistema R$ ${fmt(iv.sistema)}/ha; poço, bomba e rede R$ ${fmt(iv.poco_bomba_rede)}/ha em projeto de 10 ha.`}));
-      add('Solo e água',de('irrig_op',{item:'Irrigação localizada: energia e manejo',un:'ha × ano',q:haS*2,u:tri(io.energia+io.manejo),on:false,
-        obs:'Duas estações secas nos três anos: o sistema entra no fim das chuvas do 1º ano e funciona de julho a novembro.'}));
-    }
+    haSafTot+=e.tipo==='saf'?e.ha:(e.tipo==='rc'&&A==='RL'?e.ha*I.safRl/100:0);
     // implantação e manutenção
     pacoteLinhas(e,ctx).forEach(l=>add('Implantação e manutenção',l));
     if(e.tipo==='rc'&&A==='APP')add('Implantação e manutenção',{...de('E3'),item:'Alternativa: E3 — Nucleação (só implantação)',un:'ha',q:e.ha,u:tri(CL.E3.val.contratada),soma:'ref'});
@@ -1331,12 +1324,20 @@ function investimento(){
   if(d.palm==='acai'){const ap=estr.filter(e=>e.area==='APP').reduce((t,e)=>t+e.ha,0);
     addG({id:'acaizal',item:CL.acaizal.item,un:'ha × ano',q:ap||1,u:tri(CL.acaizal.val.valor),ref:()=>refTxt('SOBER',CL.acaizal.pag),obs:'Custo anual, pago pela safra; fora da soma por padrão. Informe os hectares de açaizal. Estudo de '+CL.acaizal.obs.split(';')[0]+'; inclui colheita.'})}
   if(d.palm==='babacu')addG({id:'babacual',item:'E9 — Manejo de babaçual',soma:'orcar',ref:()=>refTxt('BABACU'),obs:'Mão de obra da família; os autores não estimam custo de produção.'});
-  const mudas=Math.round(estr.reduce((t,e)=>t+(e.dens||0)*e.ha,0)*1.15), VV=CU.viveiro;
-  if(mudas>0&&VV){const nm=Math.max(1,Math.ceil(mudas/VV.modulo.saco)), mc=VV.muda_com, cp=VV.compra;
-    addG({id:'viveiro',item:'Viveiro comunitário: módulos de 170 m² (estrutura, sombrite e irrigação)',un:'módulos',q:nm,u:tri(VV.modulo.custo),ref:()=>refTxt('ARCOVERDE','p. 8-13'),
-      obs:`${fmt(mudas)} mudas no projeto, com 15% de reserva; cada módulo produz ${fmt(VV.modulo.saco)} mudas por ano em saco ou ${fmt(VV.modulo.tubete)} em tubete. Muda produzida no viveiro comunitário: R$ ${fmt(mc.min,2)} a ${fmt(mc.max,2)}; comprada: R$ ${fmt(cp.tubete,2)} a ${fmt(cp.saquinho,2)} (${CU.refs.ESCOLHAS.cit}). Os pacotes já incluem a compra das mudas: some o viveiro só se o projeto for produzi-las. Não inclui bomba, cerca nem ferramentas (viveiro completo: R$ ${r10(VV.comunitario.min)} a ${r10(VV.comunitario.max)}).`})}
   addG({id:'proj',item:'Projeto técnico e PRADA, se contratados fora da ATER pública',soma:'orcar',ref:()=>'orçamento local',obs:'Responsabilidade técnica, deslocamento e taxas variam por estado.'});
   blocos.push({chave:'G',titulo:'Itens gerais do projeto',sub:'',ha:0,R:G,dv:null,conf:''});
+  // investimentos à parte: orçamento próprio, fora do total da recomposição
+  const XR=[], addX=r=>XR.push({soma:'sim',on:false,obs:'',...r,id:'X:'+r.id});
+  if(haSafTot>0){const iv=CL.irrig_sis.val, io=CL.irrig_op.val, ind=tem('seca')?'A seca longa do diagnóstico pede avaliar. ':'';
+    addX({id:'irrig_sis',tema:'Irrigação localizada',item:'Sistema de gotejamento ou de microaspersão, com poço, bomba e rede',un:'ha',q:haSafTot,u:tri(iv.sistema+iv.poco_bomba_rede),ref:()=>refTxt(CL.irrig_sis.ref,CL.irrig_sis.pag),
+      obs:ind+`Para SAF com perenes de maior valor (açaí, cacau, cupuaçu, café, banana, citros), com fonte de água o ano todo; hectares de SAF do projeto. Sistema R$ ${fmt(iv.sistema)}/ha; poço, bomba e rede R$ ${fmt(iv.poco_bomba_rede)}/ha, em projeto de açaí irrigado de 10 ha.`});
+    addX({id:'irrig_op',tema:'Irrigação localizada',item:'Operação: energia e manejo',un:'ha × ano',q:haSafTot*2,u:tri(io.energia+io.manejo),ref:()=>refTxt(CL.irrig_op.ref,CL.irrig_op.pag),
+      obs:'Duas estações secas nos três anos: o sistema entra no fim das chuvas do 1º ano e funciona de julho a novembro.'});}
+  const mudas=Math.round(estr.reduce((t,e)=>t+(e.dens||0)*e.ha,0)*1.15), VV=CU.viveiro;
+  if(mudas>0&&VV){const nm=Math.max(1,Math.ceil(mudas/VV.modulo.saco)), mc=VV.muda_com, cp=VV.compra;
+    addX({id:'viveiro',tema:'Viveiro comunitário',item:'Viveiro comunitário: módulos de 170 m² (estrutura, sombrite e irrigação)',un:'módulos',q:nm,u:tri(VV.modulo.custo),ref:()=>refTxt('ARCOVERDE','p. 8-13'),
+      obs:`${fmt(mudas)} mudas no projeto, com 15% de reserva; cada módulo produz ${fmt(VV.modulo.saco)} mudas por ano em saco ou ${fmt(VV.modulo.tubete)} em tubete. Muda produzida no viveiro comunitário: R$ ${fmt(mc.min,2)} a ${fmt(mc.max,2)}; comprada: R$ ${fmt(cp.tubete,2)} a ${fmt(cp.saquinho,2)} (${CU.refs.ESCOLHAS.cit}). Os pacotes já incluem a compra das mudas: some o viveiro só se o projeto for produzi-las. Não inclui bomba, cerca nem ferramentas (viveiro completo: R$ ${r10(VV.comunitario.min)} a ${r10(VV.comunitario.max)}).`})}
+  if(XR.length)blocos.push({chave:'X',titulo:'Investimentos à parte: irrigação localizada e viveiro comunitário',sub:'orçamento próprio, não soma ao investimento da recomposição',ha:0,R:XR,dv:null,conf:''});
   // valores e totais
   blocos.forEach(b=>{b.tot=tri(0);b.R.forEach(r=>{
     if(I.on[r.id]!=null&&r.soma==='sim')r.on=I.on[r.id];
@@ -1345,8 +1346,9 @@ function investimento(){
     r.edit=I.u[I.mo+'|'+r.id]!=null;
     if(r.soma==='sim'&&r.on)MOS.forEach(m=>b.tot[m]+=r.val[m]*r.q);
   })});
-  const tot=tri(0);MOS.forEach(m=>tot[m]=blocos.reduce((a,b)=>a+b.tot[m],0));
-  const ha=blocos.reduce((a,b)=>a+b.ha,0), som=blocos.flatMap(b=>b.R).filter(r=>r.soma==='sim'&&r.on), m=I.mo;
+  const BR=blocos.filter(b=>b.chave!=='X'), BX=blocos.find(b=>b.chave==='X');
+  const tot=tri(0);MOS.forEach(m=>tot[m]=BR.reduce((a,b)=>a+b.tot[m],0));
+  const ha=BR.reduce((a,b)=>a+b.ha,0), som=BR.flatMap(b=>b.R).filter(r=>r.soma==='sim'&&r.on), m=I.mo;
   const soma=f=>som.filter(f).reduce((a,r)=>a+r.val[m]*r.q,0), temas={};
   som.forEach(r=>temas[r.tema]=(temas[r.tema]||0)+r.val[m]*r.q);
   const distDe=r=>{const id=r.id.split(':')[1];
@@ -1356,7 +1358,7 @@ function investimento(){
     const k=(id.match(/^pac_(E\d)/)||[])[1]; return k?CU.dist[k].p:[1,0,0]};
   const anos=[0,1,2].map(i=>som.reduce((a,r)=>a+r.val[m]*r.q*distDe(r)[i],0));
   const ace=soma(r=>/:aceiro$/.test(r.id))*(N_ACE-1)/N_ACE, pac=soma(r=>/:pac_/.test(r.id)), ger=soma(r=>r.tema==='Gerais');
-  return {blocos,tot,ha,temas,mo:m,anos,fases:{antes:tot[m]-pac-ace-ger,pac,ace,ger,saf:soma(r=>r.saf)}};
+  return {blocos,tot,ha,temas,mo:m,anos,aparte:BX?BX.tot:null,fases:{antes:tot[m]-pac-ace-ger,pac,ace,ger,saf:soma(r=>r.saf)}};
 }
 const RESSALVA_INV='Valores de referência para planejar, não são orçamento: vêm de estudos publicados, atualizados pelo IPCA até '+CU.data+' (BCB, 2026). Preços, frete, diária e hora-máquina variam entre municípios, e o IPCA não reproduz a variação de cada insumo. A mão de obra familiar é remunerada na fonte com contribuição mínima: é custo do projeto mesmo quando não há desembolso e pode entrar como contrapartida. Terra, monitoramento de longo prazo e projeto de carbono estão fora da conta.';
 const ANOS_ROT=['Ano 1 — preparo e plantio','Ano 2 — manutenção','Ano 3 — manutenção'];
@@ -1380,12 +1382,12 @@ function renderInv(){
       <td class="itot">${sv?(r.on?'<b>R$ '+r10(r.val[m]*r.q)+'</b>':'<span class="dica">não somado</span>'):r.soma==='incl'?'<span class="tag">já incluído</span>':r.soma==='ref'?'<span class="tag">só referência</span>':'<span class="tag ex">orçar no local</span>'}</td>
       <td class="dica">${esc(r.edit&&sv?'valor informado pelo usuário':r.ref(m))}</td></tr>`;
   };
-  const TEM=['Planejamento','Proteção','Solo e água','Implantação e manutenção','Gerais'];
+  const TEM=['Planejamento','Proteção','Solo e água','Implantação e manutenção','Gerais','Irrigação localizada','Viveiro comunitário'];
   $('#p-inv').innerHTML=`
   <div class="cards">
     <div class="card"><h3>Investimento total, três anos <span class="selo s-ag">mão de obra ${m}</span></h3><p class="num-g">R$ ${r10(V.tot[m])}</p>
       <p class="dica">R$ ${r10(V.tot[m]/(V.ha||1))} por hectare em ${fmt(V.ha,1)} ha, a preços de ${CU.data}.</p>
-      <p>Faixa: <b>R$ ${r10(lo)}</b> a <b>R$ ${r10(hi)}</b>, da mão de obra familiar à terceirizada.</p></div>
+      <p>Faixa: <b>R$ ${r10(lo)}</b> a <b>R$ ${r10(hi)}</b>, da mão de obra familiar à terceirizada.</p>${V.aparte&&V.aparte[m]?`<p class="dica">Investimentos à parte marcados (irrigação localizada e viveiro): <b>R$ ${r10(V.aparte[m])}</b>, fora deste total.</p>`:''}</div>
     <div class="card"><h3>Por tema</h3>${TEM.filter(t=>V.temas[t]).map(t=>`<div class="itema"><span>${t}</span><b>R$ ${r10(V.temas[t])}</b><div class="barra"><i style="width:${Math.max(2,V.temas[t]/totT*100)}%;background:var(--mata)"></i></div></div>`).join('')}</div>
     <div class="card"><h3>Gasto por ano</h3>${V.anos.map((x,k)=>`<div class="itema"><span>${ANOS_ROT[k]}</span><b>R$ ${r10(x)} <span class="dica">${fmt(x/totT*100)}%</span></b><div class="barra"><i style="width:${Math.max(2,x/totT*100)}%;background:var(--mata)"></i></div></div>`).join('')}
       <p style="margin-top:10px">Média de <b>R$ ${r10(V.tot[m]/3)} por ano</b> (R$ ${r10(V.tot[m]/3/(V.ha||1))}/ha/ano) em três anos.</p><p class="lei">${NOTA_ANOS}</p></div>
@@ -1399,11 +1401,11 @@ function renderInv(){
     ${haSaf&&ar0?`<p class="dica">Arranjo indicado: <b>${esc(ar0['Código'])} — ${esc(ar0['Sistema agroflorestal'])}</b>. ${sug.length?'Estudo mais parecido: '+sug.map(t=>esc(t.curto)).join(' ou ')+'.':'Não há estudo de custo desse arranjo; use a média regional.'} O valor varia sobretudo com preparo, irrigação, densidade e mão de obra; a espécie da muda pesa pouco.</p>`:''}
     <p class="dica">Familiar: agricultor ou mutirão, com orientação técnica. Contratada: trabalhadores com salário e encargos. Terceirizada: empresa executora. Quantidades e valores podem ser trocados pelos do orçamento local; desmarque o que já existe (cerca pronta, por exemplo).</p></div>
   <div class="ibts"><button class="bt bt-p" data-abre="1">Expandir todas</button><button class="bt bt-p" data-abre="0">Recolher todas</button></div>
-  ${V.blocos.map(b=>`<details class="ibl" data-bl="${b.chave}" ${I.fech[b.chave]?'':'open'}><summary><span class="seta" aria-hidden="true"></span><h3>${esc(b.titulo)}${b.sub?` <span class="dica">${esc(b.sub)}</span>`:''}</h3>${b.chave==='G'?'':`<b class="itot">R$ ${r10(b.tot[m])}</b>`}</summary>
+  ${V.blocos.map(b=>`<details class="ibl" data-bl="${b.chave}" ${I.fech[b.chave]?'':'open'}><summary><span class="seta" aria-hidden="true"></span><h3>${esc(b.titulo)}${b.sub?` <span class="dica">${esc(b.sub)}</span>`:''}</h3>${b.chave==='G'?'':`<b class="itot">R$ ${r10(b.tot[m])}</b>`}</summary>${b.chave==='X'?'<p class="dica">A irrigação localizada e o viveiro não fazem parte da recomposição da área: são investimentos de produção, com orçamento próprio. Marque os itens para somar ao total à parte.</p>':''}
     ${b.dv?`<p class="dica">Divisa a cercar e aceirar: ${num('per:'+b.chave,b.per,0,'divisa em metros de '+b.titulo,90)} m — ${I.per[b.chave]!=null?'valor informado':b.dv.como}. Onde duas áreas são vizinhas, desconte a divisa comum.</p>`:''}
     <div class="tabwrap"><table class="itab"><thead><tr><th></th><th>Item</th><th>Quantidade</th><th>Unitário (R$)</th><th>Faixa (R$)</th><th>Total</th><th>Referência</th></tr></thead>
     <tbody>${TEM.filter(t=>b.R.some(r=>r.tema===t)).map(t=>(b.chave==='G'?'':`<tr class="itm"><td></td><td colspan="6">${t}</td></tr>`)+b.R.filter(r=>r.tema===t).map(lin).join('')).join('')}</tbody>
-    ${b.chave==='G'?'':`<tfoot><tr><td></td><td colspan="4"><b>Total da área</b><br><span class="dica">familiar R$ ${r10(b.tot.familiar)} · contratada R$ ${r10(b.tot.contratada)} · terceirizada R$ ${r10(b.tot.terceirizada)}</span></td><td class="itot"><b>R$ ${r10(b.tot[m])}</b></td><td class="dica">R$ ${r10(b.tot[m]/b.ha)} por hectare</td></tr></tfoot>`}</table></div>
+    ${b.chave==='G'?'':b.chave==='X'?`<tfoot><tr><td></td><td colspan="4"><b>Total à parte</b><br><span class="dica">não soma ao investimento da recomposição · familiar R$ ${r10(b.tot.familiar)} · contratada R$ ${r10(b.tot.contratada)} · terceirizada R$ ${r10(b.tot.terceirizada)}</span></td><td class="itot"><b>R$ ${r10(b.tot[m])}</b></td><td></td></tr></tfoot>`:`<tfoot><tr><td></td><td colspan="4"><b>Total da área</b><br><span class="dica">familiar R$ ${r10(b.tot.familiar)} · contratada R$ ${r10(b.tot.contratada)} · terceirizada R$ ${r10(b.tot.terceirizada)}</span></td><td class="itot"><b>R$ ${r10(b.tot[m])}</b></td><td class="dica">R$ ${r10(b.tot[m]/b.ha)} por hectare</td></tr></tfoot>`}</table></div>
     ${b.conf?`<p class="dica">${esc(b.conf)}</p>`:''}</details>`).join('')}
   ${haSaf?cartaoRetorno(ctx,haSaf):''}${haNat>0?cartaoNativas(ctx,haNat):''}
   <div class="aviso"><b>Estimativa de planejamento.</b> ${RESSALVA_INV}</div>
@@ -1459,7 +1461,8 @@ function invCsv(V){
   return ['área;tema;item;quantidade;unidade;valor unitário (R$);total (R$);situação;referência',
     ...V.blocos.flatMap(b=>b.R.map(r=>[q(b.titulo),q(r.tema),q(r.item),r.soma==='orcar'?'':n(r.q,3),q(r.un||''),n(r.val[V.mo]),r.soma==='sim'&&r.on?n(r.q*r.val[V.mo]):'',
       r.soma==='sim'?(r.on?'somado':'não somado'):r.soma==='incl'?'já incluído no pacote':r.soma==='ref'?'só referência':'orçar no local',q(r.edit?'valor informado pelo usuário':r.ref(V.mo))].join(';'))),
-    ['"Total"','','','','','',n(V.tot[V.mo]),q('mão de obra '+V.mo+', preços de '+CU.data),''].join(';')].join('\n');
+    ['"Total da recomposição"','','','','','',n(V.tot[V.mo]),q('mão de obra '+V.mo+', preços de '+CU.data),''].join(';'),
+    ...(V.aparte?[['"Total à parte (irrigação localizada e viveiro)"','','','','','',n(V.aparte[V.mo]),q('não soma ao total da recomposição'),''].join(';')]:[])].join('\n');
 }
 function ligaInv(){
   const el=$('#p-inv'), dep=()=>setTimeout(()=>{const k=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.k;renderInv();salva();
@@ -1552,7 +1555,7 @@ function docInv(){
   const html=`<article class="doc"><h1>Estimativa de investimento</h1><p style="text-align:center;margin-top:-10px">Recuperação e restauração produtiva — gerada pelo Planejador da Restauração Produtiva (PNFP)</p>
   <h2>1. Imóvel e localização</h2><table><tr><th>Município</th><td>${esc(ctx.mun.nome)} — ${UFN[ctx.uf]}</td><th>Bioma</th><td>${ctx.bioma}</td></tr><tr><th>Área do imóvel</th><td>${fmt(ctx.imovel,2)} ha</td><th>Área a recompor</th><td>${fmt(V.ha,2)} ha</td></tr><tr><th>Mão de obra</th><td>${m}</td><th>Tipo de SAF</th><td>${haSaf?(tp?esc(tp.curto):'média regional'):'não se aplica'}</td></tr></table>
   <div class="mapafig" data-mapa></div>
-  <h2>2. Resumo</h2><p>Investimento total em três anos: <b>R$ ${r10(V.tot[m])}</b> (R$ ${r10(V.tot[m]/(V.ha||1))} por hectare), a preços de ${CU.data}. A faixa vai de R$ ${r10(lo)} a R$ ${r10(hi)}, da execução familiar à terceirizada.</p>
+  <h2>2. Resumo</h2><p>Investimento total em três anos: <b>R$ ${r10(V.tot[m])}</b> (R$ ${r10(V.tot[m]/(V.ha||1))} por hectare), a preços de ${CU.data}. A faixa vai de R$ ${r10(lo)} a R$ ${r10(hi)}, da execução familiar à terceirizada.${V.aparte&&V.aparte[m]?` Investimentos à parte marcados (irrigação localizada e viveiro comunitário), com orçamento próprio: R$ ${r10(V.aparte[m])}, fora deste total.`:''}</p>
   <table><tr><th>Ano</th><th>Valor (R$)</th><th>Parte</th><th>R$ por hectare</th></tr>${V.anos.map((x,k)=>`<tr><td>${ANOS_ROT[k]}</td><td>${r10(x)}</td><td>${fmt(x/tt*100)}%</td><td>${r10(x/(V.ha||1))}</td></tr>`).join('')}<tr><th>Média por ano</th><th>${r10(V.tot[m]/3)}</th><th></th><th>${r10(V.tot[m]/3/(V.ha||1))}</th></tr></table><p class="nota2">${NOTA_ANOS}</p>
   <table><tr><th>Tema</th><th>Valor (R$)</th><th>Parte</th></tr>${Object.entries(V.temas).map(([t,x])=>`<tr><td>${t}</td><td>${r10(x)}</td><td>${fmt(x/tt*100)}%</td></tr>`).join('')}</table>
   <h2>3. Itens por área</h2>${V.blocos.filter(b=>b.R.some(vis)).map(b=>`<h3>${esc(b.titulo)}${b.sub?' — '+esc(b.sub):''}</h3><table><tr><th>Item</th><th>Quantidade</th><th>Unitário (R$)</th><th>Total (R$)</th><th>Referência</th></tr>${b.R.filter(vis).map(x=>x.soma==='orcar'?`<tr><td>${esc(x.item)}</td><td colspan="3">orçar no local</td><td>${esc(x.ref(m))}</td></tr>`:`<tr><td>${esc(x.item)}</td><td>${fmt(x.q,x.dec||2)} ${x.un}</td><td>${fmt(x.val[m])}</td><td>${r10(x.q*x.val[m])}</td><td>${x.edit?'valor informado pelo usuário':esc(x.ref(m))}</td></tr>`).join('')}${b.chave==='G'?'':`<tr><th colspan="3">Total da área</th><th>${r10(b.tot[m])}</th><th></th></tr>`}</table>${b.conf?`<p class="nota2">${esc(b.conf)}</p>`:''}`).join('')}
